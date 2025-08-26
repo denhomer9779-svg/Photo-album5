@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>肥之日常</title>
+<style>
+  body { font-family: sans-serif; background-color: #f4f6f8; color: #333; margin:0; padding:0; }
+  #albumContainer {
+    max-width: 360px;
+    margin:10px auto;
+    padding:8px;
+    background:#fff;
+    border-radius:8px;
+    box-shadow:0 0 5px rgba(0,0,0,0.1);
+    text-align:center;
+  }
+  h3 { font-size:16px; margin:5px 0; }
+  select {
+    width:50%;             
+    padding:4px;
+    margin:6px auto;
+    font-size:13px;
+    border:1px solid #999;
+    border-radius:4px;
+    display:block;
+    text-align:center;
+    background:none;       
+  }
+  #itemContainer { text-align:center; min-height:200px; margin-top:5px; }
+  #itemContainer img, #itemContainer iframe { max-width:100%; border-radius:4px; display:block; margin:0 auto; }
+  .navBtn {
+    cursor:pointer;
+    margin:5px 10px;
+    padding:0;
+    font-size:16px;       
+    background:none;
+    border:none;
+  }
+  #pageInfo { font-size:11px; color:#666; margin-top:3px; }
+</style>
+</head>
+<body>
+<div id="albumContainer">
+  <h3>肥之日常</h3>
+  <select id="albumSelect"></select>
+  <div id="itemContainer">載入中…</div>
+  <div style="margin-top:5px;">
+    <button class="navBtn" id="prevBtn">&lt;</button>
+    <button class="navBtn" id="nextBtn">&gt;</button>
+  </div>
+  <div id="pageInfo"></div>
+</div>
+
+<script>
+const webAppUrl = "https://script.google.com/macros/s/AKfycbzOxpKuruGc1t5kKIE_H7cv_7Moi1d4R0n7LEasSGfHD72AJNQjw69lhbUFljgu5-85/exec"; 
+let albums = [];
+let currentAlbumIndex = 0;
+let currentItemIndex = 0;
+
+function renderItem() {
+  const itemContainer = document.getElementById('itemContainer');
+  itemContainer.innerHTML = '';
+  if (!albums.length) return;
+  const album = albums[currentAlbumIndex];
+  if (!album.items.length) return;
+
+  const item = album.items[currentItemIndex];
+
+  if(item.type === 'image') {
+    const img = document.createElement('img');
+    img.src = item.url;
+    img.onload = () => {
+      // 根據寬度 100% 自動縮放高度
+      const maxWidth = 360; 
+      const ratio = img.naturalHeight / img.naturalWidth;
+      img.style.width = "100%";
+      img.style.height = Math.min(400, maxWidth * ratio) + "px";
+    }
+    itemContainer.appendChild(img);
+  } else if(item.type === 'video') {
+    const iframe = document.createElement('iframe');
+    iframe.src = item.url;
+    iframe.width = "100%";
+    iframe.height = Math.floor(360*9/16) + "px"; // 16:9
+    iframe.frameBorder = "0";
+    iframe.allow = "autoplay; encrypted-media";
+    itemContainer.appendChild(iframe);
+  }
+
+  document.getElementById('pageInfo').innerText = `${currentItemIndex+1} / ${album.items.length}`;
+}
+
+function changeAlbum(index) {
+  currentAlbumIndex = index;
+  currentItemIndex = 0;
+  renderItem();
+}
+
+function nextItem() {
+  const album = albums[currentAlbumIndex];
+  if (!album.items.length) return;
+  currentItemIndex = (currentItemIndex + 1) % album.items.length;
+  renderItem();
+}
+
+function prevItem() {
+  const album = albums[currentAlbumIndex];
+  if (!album.items.length) return;
+  currentItemIndex = (currentItemIndex - 1 + album.items.length) % album.items.length;
+  renderItem();
+}
+
+fetch(webAppUrl)
+  .then(resp => resp.json())
+  .then(data => {
+    albums = data;
+    const select = document.getElementById('albumSelect');
+    albums.forEach((album, i) => {
+      const option = document.createElement('option');
+      option.value = i;
+      option.text = album.name;
+      select.appendChild(option);
+    });
+    select.addEventListener('change', e => changeAlbum(e.target.value));
+    renderItem();
+  })
+  .catch(err => {
+    document.getElementById('itemContainer').innerText = '❌ 無法載入相簿';
+    console.error(err);
+  });
+
+document.getElementById('nextBtn').addEventListener('click', nextItem);
+document.getElementById('prevBtn').addEventListener('click', prevItem);
+</script>
+</body>
+</html>
